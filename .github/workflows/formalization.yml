@@ -1,0 +1,151 @@
+name: Verify formalization
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Ephemeral Linux x64 runner label
+        required: true
+        type: string
+      mode:
+        description: Permit a Stacks source build if the exact cache is unavailable
+        required: true
+        type: choice
+        options:
+          - restore
+          - cold-build
+        default: restore
+      lean_threads:
+        description: Lean threads supported by the selected runner
+        required: true
+        type: number
+        default: 4
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    name: Check release layout
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/check-release-layout.py
+
+  challenge:
+    name: Elaborate the pinned Challenge
+    runs-on: ubuntu-latest
+    needs: layout
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: 'false'
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          auto-config: 'false'
+          build: 'false'
+          lint: 'false'
+          test: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Fetch only Mathlib artifacts used by Challenge
+        run: |
+          lake exe mathlib/cache get \
+            Mathlib.Algebra.MvPolynomial.Equiv \
+            Mathlib.Algebra.MvPolynomial.Degrees \
+            Mathlib.FieldTheory.RatFunc.Basic \
+            Mathlib.NumberTheory.NumberField.DedekindZeta \
+            Mathlib.Analysis.SpecialFunctions.Log.Basic \
+            Mathlib.Analysis.Real.Sqrt \
+            Mathlib.Analysis.CStarAlgebra.Classes
+      - name: Elaborate the two Challenge declarations
+        run: |
+          lake --fail-fast build +Challenge:olean
+          test -s .lake/build/lib/lean/Challenge.olean
+          git diff --exit-code
+
+  compare:
+    name: Build and check both theorems
+    if: github.event_name == 'workflow_dispatch'
+    needs: layout
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    env:
+      LEAN_NUM_THREADS: ${{ inputs.lean_threads }}
+      LAKE_RESTORE_ARTIFACTS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: 'false'
+          lint: 'false'
+          test: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - name: Prepare sandbox on the ephemeral hosted runner
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Check runner and sandbox
+        run: |
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          bwrap --unshare-user --ro-bind / / -- /bin/true
+      - name: Fetch pinned Mathlib artifacts
+        run: lake exe mathlib/cache get
+      - name: Identify committed geometry sources
+        id: vendor
+        run: |
+          test -f vendor/stacks/lakefile.toml
+          printf 'source_tree=%s\n' "$(git rev-parse --verify HEAD:vendor/stacks)" >> "$GITHUB_OUTPUT"
+      - name: Restore exact Stacks artifacts
+        id: stacks
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: vendor/stacks/.lake/build
+          key: stacks-v2-${{ steps.vendor.outputs.source_tree }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', 'lakefile.lean') }}
+      - name: Require artifacts in restore mode
+        if: steps.stacks.outputs.cache-hit != 'true' && inputs.mode == 'restore'
+        run: |
+          echo 'No Stacks artifacts matched the pinned toolchain and manifests. Dispatch cold-build on a runner sized for the geometry dependency closure.'
+          exit 1
+      - name: Build the Stacks geometry dependencies
+        if: steps.stacks.outputs.cache-hit != 'true' && inputs.mode == 'cold-build'
+        run: |
+          lake --try-cache --fail-fast build \
+            +StacksFrontier.AlgebraicGeometry.Curves.WeilBound.WeilBound:olean \
+            +StacksFrontier.AlgebraicGeometry.Curves.PlaneCurveSituation:olean \
+            +StacksFrontier.AlgebraicGeometry.Curves.PlaneCurveGenusExplicit:olean \
+            +StacksFrontier.AlgebraicGeometry.Curves.GenusCurve.GeometricGenusLeGenusUnconditional:olean \
+            +StacksFrontier.AlgebraicGeometry.Curves.Models.PlaneCurveModelBaseChange:olean \
+            +StacksFrontier.RingTheory.Smooth.PlaneHypersurface:olean \
+            +StacksFrontier.AlgebraicGeometry.Variety.Smooth.RegularSmooth:olean
+      - name: Check that the geometry cache is materialized
+        run: test -s vendor/stacks/.lake/build/lib/lean/StacksFrontier/AlgebraicGeometry/Curves/WeilBound/WeilBound.olean
+      - name: Materialize transitive proof imports
+        run: lake --try-cache --fail-fast build +Challenge:olean +Solution:olean
+      - name: Save matched Stacks artifacts
+        if: steps.stacks.outputs.cache-hit != 'true' && inputs.mode == 'cold-build'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: vendor/stacks/.lake/build
+          key: ${{ steps.stacks.outputs.cache-primary-key }}
+      - name: Verify statement, proof, and used axioms
+        run: |
+          # Retain the dependency caches and elaborate both entry modules in the sandbox.
+          mv .lake/build "$(mktemp -d)/prebuild"
+          lake comparator --config comparator.json --json > comparator-report.json
+          git diff --exit-code
+      - name: Preserve Comparator report
+        if: always() && hashFiles('comparator-report.json') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: comparator-report
+          path: comparator-report.json

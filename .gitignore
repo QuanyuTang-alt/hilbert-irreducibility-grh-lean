@@ -1,0 +1,4 @@
+/.lake/
+/vendor/stacks/.lake/
+/vendor/tauceti/.lake/
+.DS_Store

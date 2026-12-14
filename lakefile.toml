@@ -1,0 +1,29 @@
+name = "hilbert326"
+version = "0.1.0"
+defaultTargets = ["Solution", "ProofAudit"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "a7bad5ae42e320dcf36ebf887120108d5239c727"
+
+[[require]]
+name = "TauCeti"
+path = "vendor/tauceti"
+
+[[require]]
+name = "Stacks"
+path = "vendor/stacks"
+
+[[lean_lib]]
+name = "Hilbert326"
+globs = ["Hilbert326.+"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "ProofAudit"

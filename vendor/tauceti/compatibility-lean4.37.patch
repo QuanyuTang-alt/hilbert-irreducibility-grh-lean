@@ -1,0 +1,66 @@
+diff --git a/TauCeti/RingTheory/TensorProduct/IsBaseChange.lean b/TauCeti/RingTheory/TensorProduct/IsBaseChange.lean
+index 940b8cee7..57db8097d 100644
+--- a/TauCeti/RingTheory/TensorProduct/IsBaseChange.lean
++++ b/TauCeti/RingTheory/TensorProduct/IsBaseChange.lean
+@@ -63,7 +63,8 @@ The image of a base change map spans its target over the extended scalars, and f
+ * `LinearMap.liftBaseChange_pi_injective`: injectivity of the induced map on finite products.
+ * `LinearMap.liftBaseChange_injective`: extension to a localization preserves injectivity of a
+   map into a module over the localized semiring, without a full-span hypothesis.
+-* `IsBaseChange.span_range_eq_top`: the image of a base change map spans its target over `R'`.
++* `IsBaseChange.span_range_eq_top_tauceti`: the image of a base change map spans its target
++  over `R'`.
+ * `IsBaseChange.span_image_eq_map_baseChange`: the span of the image of a submodule under a base
+   change map is its extension of scalars.
+ * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'` and an
+@@ -241,7 +242,8 @@ end
+ namespace IsBaseChange
+ 
+ /-- The image of a base change map `f : M →ₗ[R] M'` spans `M'` over the extended scalars `R'`. -/
+-theorem span_range_eq_top {R R' M M' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R']
++theorem span_range_eq_top_tauceti {R R' M M' : Type*} [CommSemiring R] [CommSemiring R']
++    [Algebra R R']
+     [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module R' M']
+     [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) :
+     Submodule.span R' (Set.range f) = ⊤ := by
+@@ -390,7 +392,7 @@ with `f` on the image of `h`. -/
+ theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
+     g = hbc.liftₛₗ γ' f ↔ ∀ x : M, g (h x) = f x :=
+   ⟨fun hg x ↦ by simp [hg], fun hg ↦
+-    LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦ by simp [hg]⟩
++    LinearMap.ext_on_range hbc.span_range_eq_top_tauceti fun x ↦ by simp [hg]⟩
+ 
+ end LiftSemilinear
+ 
+diff --git a/TauCeti/Topology/KrullDimension/Local.lean b/TauCeti/Topology/KrullDimension/Local.lean
+index 31fe23ec4..2a301d6a5 100644
+--- a/TauCeti/Topology/KrullDimension/Local.lean
++++ b/TauCeti/Topology/KrullDimension/Local.lean
+@@ -23,8 +23,8 @@ the transcendence degree of the residue field.
+ * `TauCeti.topologicalKrullDimAt`: the local Krull dimension at a point.
+ * `TauCeti.iSup_topologicalKrullDimAt`: the global dimension is the supremum of the local
+   dimensions.
+-* `Topology.IsOpenEmbedding.topologicalKrullDimAt_eq`: local dimension is invariant under open
+-  embeddings.
++* `Topology.IsOpenEmbedding.topologicalKrullDimAt_eq_tauceti`: local dimension is invariant under
++  open embeddings.
+ * `TauCeti.topologicalKrullDimAt_of_isHomeomorph`: local dimension is invariant under
+   homeomorphisms.
+ 
+@@ -93,7 +93,7 @@ open TauCeti
+ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+ 
+ /-- An open embedding preserves local Krull dimension. -/
+-theorem topologicalKrullDimAt_eq {f : X → Y} (hf : IsOpenEmbedding f) (x : X) :
++theorem topologicalKrullDimAt_eq_tauceti {f : X → Y} (hf : IsOpenEmbedding f) (x : X) :
+     topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) := by
+   apply le_antisymm
+   · refine le_iInf fun V ↦ ?_
+@@ -118,7 +118,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+ /-- A homeomorphism preserves local Krull dimension. -/
+ theorem topologicalKrullDimAt_of_isHomeomorph (f : X → Y) (hf : IsHomeomorph f) (x : X) :
+     topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) :=
+-  hf.isOpenEmbedding.topologicalKrullDimAt_eq x
++  hf.isOpenEmbedding.topologicalKrullDimAt_eq_tauceti x
+ 
+ /-- An isolated point has local Krull dimension zero. -/
+ @[simp]

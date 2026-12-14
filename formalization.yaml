@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: v0.4
+
+project:
+  name: Uniform polynomial bounds for Hilbert irreducibility under GRH
+  description: >-
+    This Lean development proves a uniform bound for the number of bad
+    specializations of an irreducible polynomial in two variables, and a bound
+    on a prime specialization preserving irreducibility and the degree in the
+    second variable. Both results assume GRH for Dedekind zeta functions of
+    number fields of degree at most the total degree of the polynomial.
+  authors:
+    - name: Quanyu Tang
+      github: QuanyuTang-alt
+    - Lei Wu
+    - Shenhao Xu
+  responsible_maintainers:
+    - name: Quanyu Tang
+      github: QuanyuTang-alt
+  license: Apache-2.0
+
+classification:
+  arxiv:
+    - math.NT
+
+sources:
+  - title: Uniform polynomial bounds for Hilbert irreducibility under GRH
+    relationship: formalizes
+    authors:
+      - Quanyu Tang
+      - Lei Wu
+      - Shenhao Xu
+    note: >-
+      The Challenge formalizes the main theorem and prime specialization
+      corollary of the authors' unpublished manuscript, version 3.26_v3.
+
+automation:
+  methods:
+    - method: agent
+      framework: Codex
+  notes: Codex continued from a Lean handoff and used the manuscript's informal proof.
+
+review:
+  status: in progress
+  notes: >-
+    Lean 4.37.0-rc2 checked both proofs. Comparator matched the two Challenge
+    declarations and audited the allowed axioms. An independent kernel replay
+    checked the Solution export in a local sandbox.

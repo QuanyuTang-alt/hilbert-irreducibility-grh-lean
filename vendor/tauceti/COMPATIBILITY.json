@@ -1,0 +1,9 @@
+{
+  "upstream_revision": "c7c4564a2d2b8569c6b0b754ab2de02515355909",
+  "patch_file": "compatibility-lean4.37.patch",
+  "patch_sha256": "09f8baef8f8f1e7b8669d0b624cee837abfa2401a4dd9cd4a3cff01d7f6b8a99",
+  "changed_modules": [
+    "TauCeti/RingTheory/TensorProduct/IsBaseChange.lean",
+    "TauCeti/Topology/KrullDimension/Local.lean"
+  ]
+}

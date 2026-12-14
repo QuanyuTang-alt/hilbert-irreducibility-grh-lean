@@ -1,0 +1,35 @@
+name = "Stacks"
+version = "0.1.0"
+defaultTargets = ["StacksCore", "StacksFrontier", "Stacks"]
+lintDriver = "batteries/runLinter"
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false
+weak.linter.overlappingInstances = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "a7bad5ae42e320dcf36ebf887120108d5239c727"
+
+[[lean_lib]]
+name = "StacksCore"
+roots = ["StacksCore"]
+
+[[lean_lib]]
+name = "StacksFrontier"
+roots = ["StacksFrontier"]
+# Mathlib's `linter.longDeclaration` (mathlib4#45388, in mathlibStandardSet since the v4.37.0-rc1 bump) flags
+# 746 StacksFrontier declarations (697 files) over 200 code lines. Until they are split, the linter is off for
+# this library only (`StacksCore/` has no long declarations and keeps it).
+leanOptions.weak.linter.longDeclaration = false
+
+[[lean_lib]]
+name = "Stacks"
+roots = ["Stacks"]
